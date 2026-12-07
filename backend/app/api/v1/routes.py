@@ -1,3 +1,4 @@
+from typing import Annotated
 from uuid import uuid4
 
 from fastapi import APIRouter, Depends, status
@@ -34,7 +35,7 @@ def health_check() -> dict[str, str]:
 
 @router.get("/presets", response_model=PresetsResponse)
 def get_presets(
-    repo: RegistryRepository = Depends(get_repository),
+    repo: Annotated[RegistryRepository, Depends(get_repository)],
 ) -> PresetsResponse:
     """Return seeded MAN industrial presets, prototype registry, and sector benchmarks."""
     return PresetsResponse(
@@ -47,10 +48,10 @@ def get_presets(
 @router.post("/diagnose", response_model=AnalyzeResponse)
 async def diagnose_factory(
     payload: FactoryChallengeInput,
-    repo: RegistryRepository = Depends(get_repository),
-    recp_engine: RECPDiagnosticEngine = Depends(get_recp_engine),
-    matchmaking: MatchmakingEngine = Depends(get_matchmaking_engine),
-    tag_extractor: TagExtractor = Depends(get_tag_extractor),
+    repo: Annotated[RegistryRepository, Depends(get_repository)],
+    recp_engine: Annotated[RECPDiagnosticEngine, Depends(get_recp_engine)],
+    matchmaking: Annotated[MatchmakingEngine, Depends(get_matchmaking_engine)],
+    tag_extractor: Annotated[TagExtractor, Depends(get_tag_extractor)],
 ) -> AnalyzeResponse:
     """Run deterministic ISO 50001 RECP diagnostic and rank eligible R&D prototypes."""
     extracted_tags, tag_source = await tag_extractor.extract(payload.problem_narrative)
@@ -80,8 +81,8 @@ async def diagnose_factory(
 )
 async def onboard_prototype(
     payload: PrototypeIntakeInput,
-    repo: RegistryRepository = Depends(get_repository),
-    tag_extractor: TagExtractor = Depends(get_tag_extractor),
+    repo: Annotated[RegistryRepository, Depends(get_repository)],
+    tag_extractor: Annotated[TagExtractor, Depends(get_tag_extractor)],
 ) -> ResearchPrototype:
     """Onboard a live LRIDF 2026 prototype with automatic capability tag extraction."""
     capability_tags, _ = await tag_extractor.extract(f"{payload.title} {payload.summary}")
