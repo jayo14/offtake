@@ -25,8 +25,8 @@ export default function LoginPage() {
   const hydrateAuth = useOfftakeStore((s) => s.hydrateAuth);
   const signIn = useOfftakeStore((s) => s.signIn);
 
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
+  const [email, setEmail] = useState("ops@ikorodupolymer.ng");
+  const [password, setPassword] = useState("offtake2026");
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -101,12 +101,21 @@ export default function LoginPage() {
       <div className="flex items-center justify-center p-6 sm:p-12">
         <Card className="w-full max-w-md border-border bg-card shadow-sm">
           <CardHeader className="space-y-1.5">
-            <CardTitle className="font-display text-2xl font-semibold">
-              Sign in to Offtake
-            </CardTitle>
+            <div className="flex items-center justify-between gap-2">
+              <CardTitle className="font-display text-2xl font-semibold">
+                Sign in to Offtake
+              </CardTitle>
+              <Badge
+                variant="outline"
+                className="border-primary/30 bg-mint-surface font-mono text-[10px] font-semibold text-primary"
+              >
+                DEMO READY
+              </Badge>
+            </div>
             <CardDescription className="text-sm">
-              Enter your plant or institutional email to open the diagnostic
-              workspace.
+              Demo credentials are pre-filled below. Click{" "}
+              <strong className="text-foreground">Open workspace</strong> to
+              launch the live walkthrough immediately.
             </CardDescription>
           </CardHeader>
 
