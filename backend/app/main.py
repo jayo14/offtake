@@ -1,6 +1,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.api.v1.routes import router as v1_router
 from app.core.config import settings
 
 app = FastAPI(
@@ -18,8 +19,4 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-
-@app.get("/api/v1/health")
-def health_check() -> dict[str, str]:
-    """Service and engine readiness check."""
-    return {"status": "ok", "service": settings.app_name}
+app.include_router(v1_router)
