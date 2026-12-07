@@ -98,3 +98,31 @@ export interface AnalyzeResponse {
   diagnostic: RECPDiagnostic;
   matches: MatchResult[];
 }
+
+export type ContractStatus = "DRAFT" | "EXPORTED_PDF";
+
+export interface PilotContractRecord {
+  id: string;
+  dossier_ref: string;
+  company_name: string;
+  sector: SectorName;
+  prototype_id: string;
+  prototype_title: string;
+  lead_researcher: string;
+  funding_scheme: FundingScheme;
+  total_budget_ngn: number;
+  grant_or_loan_share_ngn: number;
+  factory_copay_ngn: number;
+  net_payback_months: number;
+  status: ContractStatus;
+  data_source: DataSource;
+  created_at: string;
+  exported_at: string | null;
+}
+
+export interface AuthUser {
+  email: string;
+  name: string;
+  role: string;
+}
+
