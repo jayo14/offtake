@@ -18,31 +18,35 @@ const ThemeContext = createContext<ThemeContextValue>({
 
 const STORAGE_KEY = "offtake-theme-mode";
 
-export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const [mode, setModeState] = useState<ThemeMode>("system");
-  const [resolvedTheme, setResolvedTheme] = useState<"light" | "dark">("light");
+function getInitialMode(): ThemeMode {
+  if (typeof window === "undefined") return "system";
+  const saved = window.localStorage.getItem(STORAGE_KEY) as ThemeMode | null;
+  if (saved === "light" || saved === "dark" || saved === "system") {
+    return saved;
+  }
+  return "system";
+}
 
-  useEffect(() => {
-    const saved = window.localStorage.getItem(STORAGE_KEY) as ThemeMode | null;
-    if (saved === "light" || saved === "dark" || saved === "system") {
-      setModeState(saved);
-    }
-  }, []);
+export function ThemeProvider({ children }: { children: React.ReactNode }) {
+  const [mode, setModeState] = useState<ThemeMode>(getInitialMode);
+  const [systemDark, setSystemDark] = useState<boolean>(false);
 
   useEffect(() => {
     const media = window.matchMedia("(prefers-color-scheme: dark)");
 
-    const apply = () => {
-      const nextResolved =
-        mode === "system" ? (media.matches ? "dark" : "light") : mode;
-      setResolvedTheme(nextResolved);
-      document.documentElement.classList.toggle("dark", nextResolved === "dark");
+    const update = () => {
+      const isDark = mode === "system" ? media.matches : mode === "dark";
+      setSystemDark(media.matches);
+      document.documentElement.classList.toggle("dark", isDark);
     };
 
-    apply();
-    media.addEventListener("change", apply);
-    return () => media.removeEventListener("change", apply);
+    update();
+    media.addEventListener("change", update);
+    return () => media.removeEventListener("change", update);
   }, [mode]);
+
+  const resolvedTheme: "light" | "dark" =
+    mode === "system" ? (systemDark ? "dark" : "light") : mode;
 
   const setMode = (next: ThemeMode) => {
     setModeState(next);
