@@ -20,6 +20,11 @@ export const SECTOR_LIST: SectorName[] = [
   "Food & Agro-Processing",
   "Metal & Fabrication",
   "Chemicals & Paints",
+  "Plastics, Rubber & Foam",
+  "Pulp, Paper, Printing & Publishing",
+  "Electrical & Electronics",
+  "Non-Metallic Mineral Products",
+  "Motor Vehicle & Miscellaneous Assembly",
 ];
 
 export const SECTOR_BENCHMARKS: Record<SectorName, SectorBenchmark> = {
@@ -46,6 +51,36 @@ export const SECTOR_BENCHMARKS: Record<SectorName, SectorBenchmark> = {
     benchmark_energy_cost_per_ton_ngn: 79_000.0,
     benchmark_scrap_rate_pct: 2.5,
     primary_unit_operations: "High-shear mixing, rheology/viscosity control, batch sealing",
+  },
+  "Plastics, Rubber & Foam": {
+    sector: "Plastics, Rubber & Foam",
+    benchmark_energy_cost_per_ton_ngn: 96_000.0,
+    benchmark_scrap_rate_pct: 3.5,
+    primary_unit_operations: "Vulcanisation, foaming, calendaring, thermal curing",
+  },
+  "Pulp, Paper, Printing & Publishing": {
+    sector: "Pulp, Paper, Printing & Publishing",
+    benchmark_energy_cost_per_ton_ngn: 84_000.0,
+    benchmark_scrap_rate_pct: 3.8,
+    primary_unit_operations: "Pulping, steam drying cylinders, offset press, trim waste recovery",
+  },
+  "Electrical & Electronics": {
+    sector: "Electrical & Electronics",
+    benchmark_energy_cost_per_ton_ngn: 74_000.0,
+    benchmark_scrap_rate_pct: 2.2,
+    primary_unit_operations: "Cable extrusion, coil winding, reflow soldering, QA testing",
+  },
+  "Non-Metallic Mineral Products": {
+    sector: "Non-Metallic Mineral Products",
+    benchmark_energy_cost_per_ton_ngn: 128_000.0,
+    benchmark_scrap_rate_pct: 3.4,
+    primary_unit_operations: "Kiln firing, clinker grinding, ceramic/glass thermal annealing",
+  },
+  "Motor Vehicle & Miscellaneous Assembly": {
+    sector: "Motor Vehicle & Miscellaneous Assembly",
+    benchmark_energy_cost_per_ton_ngn: 105_000.0,
+    benchmark_scrap_rate_pct: 2.6,
+    primary_unit_operations: "Pneumatic assembly, paint booth curing, welding, torque QA",
   },
 };
 

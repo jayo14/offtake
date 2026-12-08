@@ -132,13 +132,19 @@ export const PROTOTYPE_SCHEMATICS: Record<string, string> = {
 export function getSectorSchematicSvg(sector: SectorName): string {
   switch (sector) {
     case "Plastics & Packaging":
+    case "Plastics, Rubber & Foam":
       return PROTOTYPE_SCHEMATICS["sim-proto-thermal-extruder"];
     case "Food & Agro-Processing":
+    case "Pulp, Paper, Printing & Publishing":
       return PROTOTYPE_SCHEMATICS["sim-proto-biomass-dryer"];
     case "Metal & Fabrication":
+    case "Motor Vehicle & Miscellaneous Assembly":
+    case "Non-Metallic Mineral Products":
       return PROTOTYPE_SCHEMATICS["sim-proto-ultrasonic-air"];
     case "Chemicals & Paints":
       return PROTOTYPE_SCHEMATICS["sim-proto-rheology-mixer"];
+    case "Electrical & Electronics":
+      return PROTOTYPE_SCHEMATICS["sim-proto-diesel-synchro"];
     default:
       return PROTOTYPE_SCHEMATICS["sim-proto-diesel-synchro"];
   }

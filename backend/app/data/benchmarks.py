@@ -30,6 +30,36 @@ SECTOR_BENCHMARKS: dict[SectorName, SectorBenchmark] = {
         benchmark_scrap_rate_pct=2.5,
         primary_unit_operations="High-shear mixing, rheology/viscosity control, batch sealing",
     ),
+    "Plastics, Rubber & Foam": SectorBenchmark(
+        sector="Plastics, Rubber & Foam",
+        benchmark_energy_cost_per_ton_ngn=96_000.0,
+        benchmark_scrap_rate_pct=3.5,
+        primary_unit_operations="Vulcanisation, foaming, calendaring, thermal curing",
+    ),
+    "Pulp, Paper, Printing & Publishing": SectorBenchmark(
+        sector="Pulp, Paper, Printing & Publishing",
+        benchmark_energy_cost_per_ton_ngn=84_000.0,
+        benchmark_scrap_rate_pct=3.8,
+        primary_unit_operations="Pulping, steam drying cylinders, offset press, trim waste recovery",
+    ),
+    "Electrical & Electronics": SectorBenchmark(
+        sector="Electrical & Electronics",
+        benchmark_energy_cost_per_ton_ngn=74_000.0,
+        benchmark_scrap_rate_pct=2.2,
+        primary_unit_operations="Cable extrusion, coil winding, reflow soldering, QA testing",
+    ),
+    "Non-Metallic Mineral Products": SectorBenchmark(
+        sector="Non-Metallic Mineral Products",
+        benchmark_energy_cost_per_ton_ngn=128_000.0,
+        benchmark_scrap_rate_pct=3.4,
+        primary_unit_operations="Kiln firing, clinker grinding, ceramic/glass thermal annealing",
+    ),
+    "Motor Vehicle & Miscellaneous Assembly": SectorBenchmark(
+        sector="Motor Vehicle & Miscellaneous Assembly",
+        benchmark_energy_cost_per_ton_ngn=105_000.0,
+        benchmark_scrap_rate_pct=2.6,
+        primary_unit_operations="Pneumatic assembly, paint booth curing, welding, torque QA",
+    ),
 }
 
 PRESET_FACTORIES: list[FactoryChallenge] = [

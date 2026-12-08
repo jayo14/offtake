@@ -2,7 +2,12 @@ export type SectorName =
   | "Plastics & Packaging"
   | "Food & Agro-Processing"
   | "Metal & Fabrication"
-  | "Chemicals & Paints";
+  | "Chemicals & Paints"
+  | "Plastics, Rubber & Foam"
+  | "Pulp, Paper, Printing & Publishing"
+  | "Electrical & Electronics"
+  | "Non-Metallic Mineral Products"
+  | "Motor Vehicle & Miscellaneous Assembly";
 
 export type DataSource = "SIMULATED_BENCHMARK" | "LIVE_INTAKE";
 export type EngineMode = "FASTAPI_LIVE" | "LOCAL_OFFLINE";

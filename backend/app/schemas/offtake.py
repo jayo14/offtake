@@ -7,6 +7,11 @@ SectorName = Literal[
     "Food & Agro-Processing",
     "Metal & Fabrication",
     "Chemicals & Paints",
+    "Plastics, Rubber & Foam",
+    "Pulp, Paper, Printing & Publishing",
+    "Electrical & Electronics",
+    "Non-Metallic Mineral Products",
+    "Motor Vehicle & Miscellaneous Assembly",
 ]
 
 DataSource = Literal["SIMULATED_BENCHMARK", "LIVE_INTAKE"]
