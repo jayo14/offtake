@@ -25,8 +25,38 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { SECTOR_LIST } from "@/lib/offtakeEngine";
+import { getSectorSchematicSvg, isSvgDataUri } from "@/lib/prototypeVisuals";
 import { useOfftakeStore } from "@/store/useOfftakeStore";
 import type { SectorName } from "@/types/offtake";
+
+async function compressImageToDataUrl(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error("Failed to read image file."));
+    reader.onload = () => {
+      const img = new Image();
+      img.onerror = () => reject(new Error("Invalid image format."));
+      img.onload = () => {
+        const maxWidth = 640;
+        const scale = img.width > maxWidth ? maxWidth / img.width : 1;
+        const width = Math.max(1, Math.round(img.width * scale));
+        const height = Math.max(1, Math.round(img.height * scale));
+        const canvas = document.createElement("canvas");
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) {
+          reject(new Error("Canvas not supported."));
+          return;
+        }
+        ctx.drawImage(img, 0, 0, width, height);
+        resolve(canvas.toDataURL("image/jpeg", 0.75));
+      };
+      img.src = String(reader.result);
+    };
+    reader.readAsDataURL(file);
+  });
+}
 
 export function PrototypeIntakeModal() {
   const open = useOfftakeStore((s) => s.intakeModalOpen);
@@ -46,6 +76,7 @@ export function PrototypeIntakeModal() {
   const [energyGainPct, setEnergyGainPct] = useState<number>(38);
   const [scrapReductionPct, setScrapReductionPct] = useState<number>(40);
   const [summary, setSummary] = useState("");
+  const [imageDataUrl, setImageDataUrl] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const gateReady = ethicsCleared && trlLevel >= 4;
@@ -58,6 +89,18 @@ export function PrototypeIntakeModal() {
           : prev
         : [...prev, sector]
     );
+  };
+
+  const handleImageChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setError(null);
+    try {
+      const compressed = await compressImageToDataUrl(file);
+      setImageDataUrl(compressed);
+    } catch {
+      setError("Could not process image. Please choose a valid JPG or PNG.");
+    }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -88,11 +131,13 @@ export function PrototypeIntakeModal() {
       energy_gain_ratio: Math.min(0.95, Math.max(0.05, energyGainPct / 100)),
       scrap_reduction_ratio: Math.min(0.95, Math.max(0.05, scrapReductionPct / 100)),
       pilot_cost_ngn: Math.max(100_000, pilotCost),
+      image_url: imageDataUrl ?? getSectorSchematicSvg(sectors[0] ?? "Plastics & Packaging"),
     });
 
     setTitle("");
     setLeadResearcher("");
     setSummary("");
+    setImageDataUrl(null);
     setOpen(false);
   };
 
@@ -259,6 +304,44 @@ export function PrototypeIntakeModal() {
               onChange={(e) => setSummary(e.target.value)}
               className="resize-none text-xs"
             />
+          </div>
+
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between">
+              <Label htmlFor="proto-photo" className="text-xs font-medium">
+                Prototype Photo or Booth Snapshot (Optional)
+              </Label>
+              {imageDataUrl && (
+                <button
+                  type="button"
+                  onClick={() => setImageDataUrl(null)}
+                  className="font-mono text-[10px] text-muted-foreground underline hover:text-foreground"
+                >
+                  Reset to CAD schematic
+                </button>
+              )}
+            </div>
+            <Input
+              id="proto-photo"
+              type="file"
+              accept="image/*"
+              onChange={(e) => void handleImageChange(e)}
+              className="cursor-pointer text-xs file:mr-3 file:rounded-md file:border-0 file:bg-muted file:px-2.5 file:py-1 file:text-xs file:font-medium"
+            />
+            <div className="overflow-hidden rounded-lg border border-zinc-200 bg-zinc-50">
+              <img
+                src={
+                  imageDataUrl ??
+                  getSectorSchematicSvg(sectors[0] ?? "Plastics & Packaging")
+                }
+                alt="Prototype visual preview"
+                className={
+                  imageDataUrl && !isSvgDataUri(imageDataUrl)
+                    ? "h-28 w-full object-cover"
+                    : "h-28 w-full object-contain p-1.5"
+                }
+              />
+            </div>
           </div>
 
           <label className="flex cursor-pointer items-start gap-2.5 rounded-lg border border-border bg-muted/30 p-3 text-xs">
