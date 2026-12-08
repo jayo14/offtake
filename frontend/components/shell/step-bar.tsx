@@ -19,6 +19,9 @@ export function StepBar() {
   const matches = useOfftakeStore((s) => s.matches);
   const selectedMatchId = useOfftakeStore((s) => s.selectedMatchId);
 
+  const currentStep =
+    PILOT_STEPS.find((s) => pathname.startsWith(s.href))?.step ?? 1;
+
   const isFlowRoute = PILOT_STEPS.some((s) => pathname.startsWith(s.href));
   if (!isFlowRoute) return null;
 
@@ -77,7 +80,7 @@ export function StepBar() {
                       : "bg-accent text-accent-foreground"
                   )}
                 >
-                  {hasRunDiagnostic && item.step < 4 && !active ? (
+                  {item.step < currentStep ? (
                     <MaterialIcon name="check" size={14} />
                   ) : (
                     item.step
