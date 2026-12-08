@@ -32,7 +32,7 @@ export function ContractPreview({
     match.prototype.data_source === "SIMULATED_BENCHMARK";
 
   return (
-    <div className="space-y-5 rounded-xl border border-border bg-white p-6 text-[#0a1a14] shadow-xs">
+    <div className="space-y-5 rounded-xl border border-border bg-white p-6 text-[#0a1a14] shadow-xs print:rounded-none print:border-none print:p-0 print:shadow-none">
       {/* Header */}
       <div className="flex flex-wrap items-start justify-between gap-4 border-b-2 border-[#0a1a14] pb-4">
         <div>

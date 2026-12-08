@@ -47,8 +47,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
     <div className="min-h-screen bg-background text-foreground">
       <Sidebar />
 
-      <div className="min-[800px]:pl-64">
-        <main className="mx-auto max-w-5xl px-4 pt-5 pb-28 sm:px-6 min-[800px]:pb-24">
+      <div className="min-[800px]:pl-64 print:pl-0">
+        <main className="mx-auto max-w-5xl px-4 pt-5 pb-28 sm:px-6 min-[800px]:pb-24 print:max-w-none print:p-0">
           <StepBar />
           {children}
         </main>
