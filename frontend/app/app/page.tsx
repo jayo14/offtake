@@ -25,14 +25,10 @@ export default function DashboardHomePage() {
   const matches = useOfftakeStore((s) => s.matches);
   const contracts = useOfftakeStore((s) => s.contracts);
   const selectPreset = useOfftakeStore((s) => s.selectPreset);
-  const runDiagnostic = useOfftakeStore((s) => s.runDiagnostic);
 
-  const handleTryBenchmark = async (id: string) => {
+  const handleTryBenchmark = (id: string) => {
     selectPreset(id);
-    const ok = await runDiagnostic();
-    if (ok) {
-      router.push("/app/diagnosis");
-    }
+    router.push("/app/plant");
   };
 
   if (!hasRunDiagnostic) {
@@ -106,11 +102,11 @@ export default function DashboardHomePage() {
                   <Button
                     variant="outline"
                     size="sm"
-                    onClick={() => void handleTryBenchmark(factory.id)}
+                    onClick={() => handleTryBenchmark(factory.id)}
                     className="min-h-[40px] w-fit text-xs"
                   >
                     <MaterialIcon name="play_arrow" size={16} />
-                    Run benchmark audit
+                    Load into Step 1
                   </Button>
                 </CardContent>
               </Card>
