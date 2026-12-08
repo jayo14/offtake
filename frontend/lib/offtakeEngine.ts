@@ -10,6 +10,10 @@ import type {
   SectorBenchmark,
   SectorName,
 } from "@/types/offtake";
+import {
+  getSectorSchematicSvg,
+  PROTOTYPE_SCHEMATICS,
+} from "@/lib/prototypeVisuals";
 
 export const SECTOR_LIST: SectorName[] = [
   "Plastics & Packaging",
@@ -129,6 +133,7 @@ export const PRESET_PROTOTYPES: ResearchPrototype[] = [
     scrap_reduction_ratio: 0.55,
     pilot_cost_ngn: 3_200_000.0,
     data_source: "SIMULATED_BENCHMARK",
+    image_url: PROTOTYPE_SCHEMATICS["sim-proto-thermal-extruder"],
   },
   {
     id: "sim-proto-biomass-dryer",
@@ -146,6 +151,7 @@ export const PRESET_PROTOTYPES: ResearchPrototype[] = [
     scrap_reduction_ratio: 0.48,
     pilot_cost_ngn: 2_850_000.0,
     data_source: "SIMULATED_BENCHMARK",
+    image_url: PROTOTYPE_SCHEMATICS["sim-proto-biomass-dryer"],
   },
   {
     id: "sim-proto-ultrasonic-air",
@@ -163,6 +169,7 @@ export const PRESET_PROTOTYPES: ResearchPrototype[] = [
     scrap_reduction_ratio: 0.35,
     pilot_cost_ngn: 3_500_000.0,
     data_source: "SIMULATED_BENCHMARK",
+    image_url: PROTOTYPE_SCHEMATICS["sim-proto-ultrasonic-air"],
   },
   {
     id: "sim-proto-rheology-mixer",
@@ -180,6 +187,7 @@ export const PRESET_PROTOTYPES: ResearchPrototype[] = [
     scrap_reduction_ratio: 0.52,
     pilot_cost_ngn: 2_600_000.0,
     data_source: "SIMULATED_BENCHMARK",
+    image_url: PROTOTYPE_SCHEMATICS["sim-proto-rheology-mixer"],
   },
   {
     id: "sim-proto-diesel-synchro",
@@ -202,6 +210,7 @@ export const PRESET_PROTOTYPES: ResearchPrototype[] = [
     scrap_reduction_ratio: 0.15,
     pilot_cost_ngn: 2_400_000.0,
     data_source: "SIMULATED_BENCHMARK",
+    image_url: PROTOTYPE_SCHEMATICS["sim-proto-diesel-synchro"],
   },
   {
     id: "sim-proto-unready-concept",
@@ -219,6 +228,7 @@ export const PRESET_PROTOTYPES: ResearchPrototype[] = [
     scrap_reduction_ratio: 0.1,
     pilot_cost_ngn: 4_800_000.0,
     data_source: "SIMULATED_BENCHMARK",
+    image_url: PROTOTYPE_SCHEMATICS["sim-proto-unready-concept"],
   },
 ];
 
@@ -275,14 +285,29 @@ export function runLocalDiagnostic(
   payload: FactoryChallengeInput,
   benchmarks: Record<SectorName, SectorBenchmark> = SECTOR_BENCHMARKS
 ): RECPDiagnostic {
-  const benchmark = benchmarks[payload.sector];
-  const safeTons = payload.monthly_output_tons > 0 ? payload.monthly_output_tons : 1;
-  const monthlyEnergy = payload.monthly_diesel_ngn + payload.monthly_grid_ngn;
+  const benchmark = benchmarks[payload.sector] ?? SECTOR_BENCHMARKS["Plastics & Packaging"];
+  const safeDiesel = Number.isFinite(payload.monthly_diesel_ngn)
+    ? Math.max(0, payload.monthly_diesel_ngn)
+    : 0;
+  const safeGrid = Number.isFinite(payload.monthly_grid_ngn)
+    ? Math.max(0, payload.monthly_grid_ngn)
+    : 0;
+  const safeTons =
+    Number.isFinite(payload.monthly_output_tons) && payload.monthly_output_tons > 0
+      ? payload.monthly_output_tons
+      : 1;
+  const safeUnitValue = Number.isFinite(payload.unit_value_ngn)
+    ? Math.max(0, payload.unit_value_ngn)
+    : 0;
+  const safeScrapPct = Number.isFinite(payload.scrap_rate_pct)
+    ? Math.min(100, Math.max(0, payload.scrap_rate_pct))
+    : 0;
+  const monthlyEnergy = safeDiesel + safeGrid;
 
   const annualEnergySpend = monthlyEnergy * 12.0;
   const plantEnergyPerTon = monthlyEnergy / safeTons;
   const dieselSharePct =
-    monthlyEnergy > 0 ? (payload.monthly_diesel_ngn / monthlyEnergy) * 100.0 : 0.0;
+    monthlyEnergy > 0 ? (safeDiesel / monthlyEnergy) * 100.0 : 0.0;
 
   let excessEnergyLoss: number;
   if (
@@ -296,10 +321,10 @@ export function runLocalDiagnostic(
     excessEnergyLoss = annualEnergySpend * BASELINE_EFFICIENCY_HEADROOM_RATIO;
   }
 
-  const annualOutputValue = safeTons * 12.0 * payload.unit_value_ngn;
+  const annualOutputValue = safeTons * 12.0 * safeUnitValue;
   const excessScrapPct = Math.max(
     MIN_SCRAP_VARIANCE_PCT,
-    payload.scrap_rate_pct - benchmark.benchmark_scrap_rate_pct
+    safeScrapPct - benchmark.benchmark_scrap_rate_pct
   );
   const annualScrapLoss = annualOutputValue * (excessScrapPct / 100.0);
   const totalRecoverableLoss = excessEnergyLoss + annualScrapLoss;
@@ -319,11 +344,11 @@ export function runLocalDiagnostic(
       message: `Specific energy cost (₦${formatIntegerNaira(plantEnergyPerTon)}/ton) exceeds ${benchmark.sector} benchmark (₦${formatIntegerNaira(benchmark.benchmark_energy_cost_per_ton_ngn)}/ton).`,
     });
   }
-  if (payload.scrap_rate_pct > benchmark.benchmark_scrap_rate_pct) {
+  if (safeScrapPct > benchmark.benchmark_scrap_rate_pct) {
     flags.push({
       code: "EXCESS_SCRAP_RATE",
       severity: "WARNING",
-      message: `Plant scrap rate (${payload.scrap_rate_pct.toFixed(1)}%) exceeds ${benchmark.sector} target (${benchmark.benchmark_scrap_rate_pct.toFixed(1)}%).`,
+      message: `Plant scrap rate (${safeScrapPct.toFixed(1)}%) exceeds ${benchmark.sector} target (${benchmark.benchmark_scrap_rate_pct.toFixed(1)}%).`,
     });
   }
 
@@ -429,16 +454,19 @@ export function runLocalAnalyze(
 
 export function createLocalPrototype(input: PrototypeIntakeInput): ResearchPrototype {
   const capabilityTags = extractTagsDeterministic(`${input.title} ${input.summary}`);
+  const fallbackSector = input.sectors[0] ?? "Plastics & Packaging";
   return {
     ...input,
     id: `live-proto-${Date.now().toString(36)}`,
     capability_tags: capabilityTags,
     data_source: "LIVE_INTAKE",
     is_commercial_ready: input.ethics_cleared && input.trl_level >= 4,
+    image_url: input.image_url || getSectorSchematicSvg(fallbackSector),
   };
 }
 
 export function formatNaira(amount: number): string {
+  if (!Number.isFinite(amount)) return "₦0";
   const abs = Math.abs(amount);
   const sign = amount < 0 ? "-" : "";
   if (abs >= 1_000_000_000) {
@@ -448,6 +476,7 @@ export function formatNaira(amount: number): string {
 }
 
 export function formatNairaCompact(amount: number): string {
+  if (!Number.isFinite(amount)) return "₦0";
   const abs = Math.abs(amount);
   const sign = amount < 0 ? "-" : "";
   if (abs >= 1_000_000_000) {
