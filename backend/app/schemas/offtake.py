@@ -82,6 +82,7 @@ class PrototypeIntakeInput(BaseModel):
     energy_gain_ratio: float = Field(default=0.35, gt=0, le=0.95)
     scrap_reduction_ratio: float = Field(default=0.30, gt=0, le=0.95)
     pilot_cost_ngn: float = Field(..., gt=0)
+    image_url: str | None = None
 
 
 class ResearchPrototype(PrototypeIntakeInput):

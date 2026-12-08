@@ -66,6 +66,7 @@ export interface PrototypeIntakeInput {
   energy_gain_ratio: number;
   scrap_reduction_ratio: number;
   pilot_cost_ngn: number;
+  image_url?: string | null;
 }
 
 export interface ResearchPrototype extends PrototypeIntakeInput {
