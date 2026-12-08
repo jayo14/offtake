@@ -1,14 +1,30 @@
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { formatNaira } from "@/lib/offtakeEngine";
+import { getSectorSchematicSvg, isSvgDataUri } from "@/lib/prototypeVisuals";
 import type { ResearchPrototype } from "@/types/offtake";
 
 export function RegistryRow({ prototype }: { prototype: ResearchPrototype }) {
   const isReady = prototype.ethics_cleared && prototype.trl_level >= 4;
   const isLive = prototype.data_source === "LIVE_INTAKE";
+  const visualSrc =
+    prototype.image_url ||
+    getSectorSchematicSvg(prototype.sectors[0] ?? "Plastics & Packaging");
+  const isSchematic = isSvgDataUri(visualSrc);
 
   return (
-    <Card className="border-border bg-card shadow-xs">
+    <Card className="overflow-hidden border-border bg-card shadow-xs">
+      <div className="border-b border-zinc-200 bg-zinc-50">
+        <img
+          src={visualSrc}
+          alt={`${prototype.title} schematic or photo`}
+          className={
+            isSchematic
+              ? "h-36 w-full bg-zinc-50 object-contain p-2"
+              : "h-36 w-full object-cover"
+          }
+        />
+      </div>
       <CardContent className="flex flex-col gap-3 p-4 sm:flex-row sm:items-start sm:justify-between">
         <div className="space-y-1.5">
           <div className="flex flex-wrap items-center gap-1.5">

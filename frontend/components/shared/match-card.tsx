@@ -3,6 +3,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { formatNaira, formatNairaCompact } from "@/lib/offtakeEngine";
+import { getSectorSchematicSvg, isSvgDataUri } from "@/lib/prototypeVisuals";
 import { cn } from "@/lib/utils";
 import type { MatchResult } from "@/types/offtake";
 
@@ -16,6 +17,10 @@ interface MatchCardProps {
 export function MatchCard({ match, rank, selected, onSelect }: MatchCardProps) {
   const isTop = rank === 1;
   const isLive = match.prototype.data_source === "LIVE_INTAKE";
+  const visualSrc =
+    match.prototype.image_url ||
+    getSectorSchematicSvg(match.prototype.sectors[0] ?? "Plastics & Packaging");
+  const isSchematic = isSvgDataUri(visualSrc);
 
   return (
     <button
@@ -26,12 +31,23 @@ export function MatchCard({ match, rank, selected, onSelect }: MatchCardProps) {
     >
       <Card
         className={cn(
-          "transition-all",
+          "overflow-hidden transition-all",
           selected
             ? "border-primary bg-mint-surface/55 ring-2 ring-primary/30 shadow-sm"
             : "border-border bg-card hover:border-primary/40"
         )}
       >
+        <div className="border-b border-zinc-200 bg-zinc-50">
+          <img
+            src={visualSrc}
+            alt={`${match.prototype.title} visual`}
+            className={
+              isSchematic
+                ? "h-32 w-full bg-zinc-50 object-contain p-2"
+                : "h-32 w-full object-cover"
+            }
+          />
+        </div>
         <CardContent className="space-y-3 p-4 sm:p-5">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="space-y-1.5">
