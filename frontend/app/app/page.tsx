@@ -134,14 +134,23 @@ export default function DashboardHomePage() {
           </p>
         </div>
 
-        <Button
-          render={<Link href="/app/plant" />}
-          variant="outline"
-          className="min-h-[44px]"
-        >
-          <MaterialIcon name="edit" size={16} />
-          Edit plant numbers
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            render={<Link href="/app/plant" />}
+            variant="outline"
+            className="min-h-[44px]"
+          >
+            <MaterialIcon name="edit" size={16} />
+            1. Edit plant
+          </Button>
+          <Button
+            render={<Link href="/app/diagnosis" />}
+            className="min-h-[44px] bg-primary text-primary-foreground"
+          >
+            2. View losses
+            <MaterialIcon name="arrow_forward" size={16} />
+          </Button>
+        </div>
       </div>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
@@ -168,64 +177,91 @@ export default function DashboardHomePage() {
         />
       </div>
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <Card className="border-border bg-card shadow-xs">
-          <CardHeader className="pb-2">
-            <CardTitle className="font-display text-base">
-              Continue your pilot workflow
-            </CardTitle>
-            <CardDescription className="text-xs">
-              Jump straight to your findings, ranked solutions, or contract packet.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="flex flex-wrap gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              render={<Link href="/app/diagnosis" />}
-              className="min-h-[40px]"
-            >
-              View losses
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              render={<Link href="/app/match" />}
-              className="min-h-[40px]"
-            >
-              Compare matches
-            </Button>
-            <Button
-              size="sm"
-              render={<Link href="/app/contract" />}
-              className="min-h-[40px] bg-primary text-primary-foreground"
-            >
-              Open contract
-            </Button>
-          </CardContent>
-        </Card>
+      {/* Linear 4-step pilot flow */}
+      <Card className="border-border bg-card shadow-xs">
+        <CardHeader className="pb-2">
+          <CardTitle className="font-display text-base">
+            4-Step Pilot Pipeline
+          </CardTitle>
+          <CardDescription className="text-xs">
+            Follow the sequential flow: Plant → Losing → Solution → Pilot.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="grid grid-cols-1 gap-2 sm:grid-cols-4">
+          <Button
+            variant="outline"
+            render={<Link href="/app/plant" />}
+            className="min-h-[44px] justify-start text-xs"
+          >
+            1. Your plant
+          </Button>
+          <Button
+            variant="outline"
+            render={<Link href="/app/diagnosis" />}
+            className="min-h-[44px] justify-start text-xs"
+          >
+            2. What you&apos;re losing
+          </Button>
+          <Button
+            variant="outline"
+            render={<Link href="/app/match" />}
+            className="min-h-[44px] justify-start text-xs"
+          >
+            3. Pick a solution
+          </Button>
+          <Button
+            render={<Link href="/app/contract" />}
+            className="min-h-[44px] justify-start bg-primary text-xs text-primary-foreground"
+          >
+            4. Sign the pilot
+          </Button>
+        </CardContent>
+      </Card>
 
-        <Card className="border-border bg-card shadow-xs">
-          <CardHeader className="pb-2">
-            <CardTitle className="font-display text-base">
-              Need plain-language definitions?
-            </CardTitle>
-            <CardDescription className="text-xs">
-              Review how ISO 50001 RECP, TRL, and LASRIC 50/50 co-funding work.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <Button
-              variant="outline"
-              size="sm"
-              render={<Link href="/app/help" />}
-              className="min-h-[40px]"
+      {/* Always-available Benchmark Switcher */}
+      <div className="space-y-3">
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="font-display text-lg font-semibold">
+            Switch to a simulated MAN sector benchmark
+          </h2>
+          <Badge
+            variant="outline"
+            className="border-warning-border bg-warning-surface font-mono text-[10px] text-warning"
+          >
+            SIMULATED BENCHMARK
+          </Badge>
+        </div>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          {factories.map((factory) => (
+            <Card
+              key={factory.id}
+              className="border-border bg-card transition-colors hover:border-primary/40"
             >
-              <MaterialIcon name="help" size={16} />
-              Open Help &amp; Glossary
-            </Button>
-          </CardContent>
-        </Card>
+              <CardContent className="flex flex-col justify-between gap-3 p-4">
+                <div>
+                  <div className="font-mono text-[10px] text-primary uppercase">
+                    {factory.sector}
+                  </div>
+                  <h3 className="font-display mt-1 text-base font-semibold">
+                    {factory.company_name}
+                  </h3>
+                  <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">
+                    {factory.problem_narrative}
+                  </p>
+                </div>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => handleTryBenchmark(factory.id)}
+                  className="min-h-[40px] w-fit text-xs"
+                >
+                  <MaterialIcon name="play_arrow" size={16} />
+                  Load into Step 1
+                </Button>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
       </div>
     </div>
   );
