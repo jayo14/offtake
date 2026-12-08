@@ -6,6 +6,7 @@ import { PrototypeIntakeModal } from "@/components/offtake/prototype-intake-moda
 import { RegistryRow } from "@/components/shared/registry-row";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { SECTOR_LIST } from "@/lib/offtakeEngine";
 import { cn } from "@/lib/utils";
 import { useOfftakeStore } from "@/store/useOfftakeStore";
@@ -21,12 +22,28 @@ export default function RegistryPage() {
 
   const [readinessFilter, setReadinessFilter] = useState<ReadinessFilter>("ready");
   const [sectorFilter, setSectorFilter] = useState<SectorName | "ALL">("ALL");
+  const [searchQuery, setSearchQuery] = useState("");
+
+  const normalizedQuery = searchQuery.trim().toLowerCase();
 
   const filtered = prototypes.filter((p) => {
     const isReady = p.ethics_cleared && p.trl_level >= 4;
     if (readinessFilter === "ready" && !isReady) return false;
     if (readinessFilter === "live" && p.data_source !== "LIVE_INTAKE") return false;
     if (sectorFilter !== "ALL" && !p.sectors.includes(sectorFilter)) return false;
+    if (normalizedQuery) {
+      const haystack = [
+        p.title,
+        p.department,
+        p.lead_researcher,
+        p.summary,
+        ...p.sectors,
+        ...p.capability_tags,
+      ]
+        .join(" ")
+        .toLowerCase();
+      if (!haystack.includes(normalizedQuery)) return false;
+    }
     return true;
   });
 
@@ -85,6 +102,38 @@ export default function RegistryPage() {
         </Alert>
       )}
 
+      {/* Search Bar */}
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="relative flex-1 min-w-[240px]">
+          <MaterialIcon
+            name="search"
+            size={18}
+            className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted-foreground"
+          />
+          <Input
+            type="search"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Search prototypes by title, researcher, department, sector, or #tag..."
+            aria-label="Search prototype registry"
+            className="min-h-[44px] pr-9 pl-10 text-xs sm:text-sm"
+          />
+          {searchQuery && (
+            <button
+              type="button"
+              onClick={() => setSearchQuery("")}
+              aria-label="Clear search"
+              className="absolute top-1/2 right-2.5 -translate-y-1/2 rounded-md p-1 text-muted-foreground hover:bg-muted hover:text-foreground"
+            >
+              <MaterialIcon name="close" size={16} />
+            </button>
+          )}
+        </div>
+        <div className="font-mono text-xs text-muted-foreground tabular-nums">
+          {filtered.length} {filtered.length === 1 ? "prototype" : "prototypes"}
+        </div>
+      </div>
+
       {/* Filter Chips */}
       <div className="flex flex-wrap items-center gap-2">
         {(
@@ -138,8 +187,22 @@ export default function RegistryPage() {
             <AlertTitle className="text-xs font-semibold">
               No prototypes match these filters
             </AlertTitle>
-            <AlertDescription className="text-xs">
-              Try clearing the sector filter or onboard a new LRIDF 2026 exhibit.
+            <AlertDescription className="flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span>Try clearing your search or filters, or onboard a new LRIDF 2026 exhibit.</span>
+              {(searchQuery || sectorFilter !== "ALL" || readinessFilter !== "all") && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    setSearchQuery("");
+                    setSectorFilter("ALL");
+                    setReadinessFilter("all");
+                  }}
+                  className="h-8 text-xs"
+                >
+                  Reset filters
+                </Button>
+              )}
             </AlertDescription>
           </Alert>
         ) : (
