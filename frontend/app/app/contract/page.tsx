@@ -7,6 +7,13 @@ import { ContractPreview } from "@/components/shared/contract-preview";
 import { FundingOptionCard } from "@/components/shared/funding-option-card";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Separator } from "@/components/ui/separator";
 import { formatNaira } from "@/lib/offtakeEngine";
 import {
@@ -25,6 +32,7 @@ export default function ContractPage() {
   const saveDraftContract = useOfftakeStore((s) => s.saveDraftContract);
   const markContractExported = useOfftakeStore((s) => s.markContractExported);
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
+  const [docModalOpen, setDocModalOpen] = useState(false);
 
   const selectedMatch =
     matches.find((m) => m.prototype.id === selectedMatchId) ?? matches[0] ?? null;
@@ -93,6 +101,14 @@ export default function ContractPage() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            <Button
+              variant="outline"
+              onClick={() => setDocModalOpen(true)}
+              className="min-h-[44px]"
+            >
+              <MaterialIcon name="description" size={18} />
+              Open A4 Document
+            </Button>
             <Button
               variant="outline"
               onClick={handleSaveDraft}
@@ -193,14 +209,75 @@ export default function ContractPage() {
           </Card>
         </div>
 
-        {/* A4 Contract Preview */}
-        <ContractPreview
-          challenge={activeChallenge}
-          diagnostic={diagnostic}
-          match={selectedMatch}
-          fundingScheme={fundingScheme}
-        />
+        {/* Desk-Mat Framed A4 Document Preview */}
+        <div className="rounded-2xl border border-border bg-zinc-200/70 p-3 sm:p-6 dark:bg-zinc-900/70">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2 px-1">
+            <span className="font-mono text-[11px] font-medium text-muted-foreground">
+              A4 EXECUTION DOCUMENT PREVIEW · READY FOR WET-INK SIGN-OFF
+            </span>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setDocModalOpen(true)}
+              className="h-8 bg-card text-xs"
+            >
+              <MaterialIcon name="description" size={14} />
+              Expand full document
+            </Button>
+          </div>
+          <ContractPreview
+            challenge={activeChallenge}
+            diagnostic={diagnostic}
+            match={selectedMatch}
+            fundingScheme={fundingScheme}
+          />
+        </div>
       </div>
+
+      {/* Full-Screen A4 Document Viewer Dialog */}
+      <Dialog open={docModalOpen} onOpenChange={setDocModalOpen}>
+        <DialogContent className="no-print max-h-[92vh] overflow-y-auto bg-zinc-200 p-4 sm:max-w-4xl sm:p-6 dark:bg-zinc-900">
+          <DialogHeader className="flex flex-row flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-3">
+            <div>
+              <DialogTitle className="font-display text-base font-semibold">
+                30-Day Pilot Scope of Work — Document Viewer
+              </DialogTitle>
+              <DialogDescription className="font-mono text-[11px]">
+                REF: OT-2026-{selectedMatch.prototype.id.slice(-6).toUpperCase()} ·{" "}
+                {activeChallenge.company_name}
+              </DialogDescription>
+            </div>
+            <div className="flex items-center gap-2 pr-6">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handleSaveDraft}
+                className="min-h-[38px] text-xs"
+              >
+                <MaterialIcon name="bookmark_add" size={15} />
+                {savedNotice ? `Saved` : "Save draft"}
+              </Button>
+              <Button
+                size="sm"
+                onClick={handlePrint}
+                className="min-h-[38px] bg-primary text-xs text-primary-foreground hover:bg-primary/90"
+              >
+                <MaterialIcon name="print" size={15} />
+                Print / Save A4 PDF
+              </Button>
+            </div>
+          </DialogHeader>
+
+          <div className="pt-2">
+            <ContractPreview
+              challenge={activeChallenge}
+              diagnostic={diagnostic}
+              match={selectedMatch}
+              fundingScheme={fundingScheme}
+            />
+          </div>
+        </DialogContent>
+      </Dialog>
 
       {/* Print-Only A4 Sheet */}
       <div className="print-only hidden">
