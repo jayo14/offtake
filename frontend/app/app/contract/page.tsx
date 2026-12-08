@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { MaterialIcon } from "@/components/material-icon";
 import { ContractPreview } from "@/components/shared/contract-preview";
@@ -23,6 +24,7 @@ export default function ContractPage() {
   const setFundingScheme = useOfftakeStore((s) => s.setFundingScheme);
   const saveDraftContract = useOfftakeStore((s) => s.saveDraftContract);
   const markContractExported = useOfftakeStore((s) => s.markContractExported);
+  const [savedNotice, setSavedNotice] = useState<string | null>(null);
 
   const selectedMatch =
     matches.find((m) => m.prototype.id === selectedMatchId) ?? matches[0] ?? null;
@@ -63,6 +65,13 @@ export default function ContractPage() {
     fundingScheme
   );
 
+  const handleSaveDraft = () => {
+    const saved = saveDraftContract();
+    if (saved) {
+      setSavedNotice(saved.dossier_ref);
+    }
+  };
+
   const handlePrint = () => {
     markContractExported();
     window.print();
@@ -86,12 +95,22 @@ export default function ContractPage() {
           <div className="flex flex-wrap items-center gap-2">
             <Button
               variant="outline"
-              onClick={() => saveDraftContract()}
+              onClick={handleSaveDraft}
               className="min-h-[44px]"
             >
               <MaterialIcon name="bookmark_add" size={18} />
-              Save draft
+              {savedNotice ? `Saved (${savedNotice})` : "Save draft"}
             </Button>
+            {savedNotice && (
+              <Button
+                variant="ghost"
+                render={<Link href="/app/contracts" />}
+                className="min-h-[44px] text-xs text-primary"
+              >
+                View ledger
+                <MaterialIcon name="arrow_forward" size={16} />
+              </Button>
+            )}
             <Button
               onClick={handlePrint}
               className="min-h-[44px] bg-primary text-primary-foreground hover:bg-primary/90"
