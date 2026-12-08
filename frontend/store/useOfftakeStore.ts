@@ -13,6 +13,10 @@ import {
   runLocalDiagnostic,
   SECTOR_BENCHMARKS,
 } from "@/lib/offtakeEngine";
+import {
+  getSectorSchematicSvg,
+  PROTOTYPE_SCHEMATICS,
+} from "@/lib/prototypeVisuals";
 import type {
   AuthUser,
   EngineMode,
@@ -28,7 +32,54 @@ import type {
   SectorName,
 } from "@/types/offtake";
 
+function withFallbackVisual(proto: ResearchPrototype): ResearchPrototype {
+  if (proto.image_url) return proto;
+  const fallbackSector = proto.sectors[0] ?? "Plastics & Packaging";
+  return {
+    ...proto,
+    image_url:
+      PROTOTYPE_SCHEMATICS[proto.id] ?? getSectorSchematicSvg(fallbackSector),
+  };
+}
+
 const AUTH_STORAGE_KEY = "offtake-demo-session";
+const WORKSPACE_STORAGE_KEY = "offtake-workspace-v1";
+
+interface PersistedWorkspace {
+  prototypes?: ResearchPrototype[];
+  contracts?: PilotContractRecord[];
+  selectedPresetId?: string;
+  form?: FactoryChallengeInput;
+  lastDiagnosedForm?: FactoryChallengeInput | null;
+  hasRunDiagnostic?: boolean;
+  activeChallenge?: FactoryChallenge;
+  diagnostic?: RECPDiagnostic;
+  matches?: MatchResult[];
+  selectedMatchId?: string | null;
+  fundingScheme?: FundingScheme;
+}
+
+function saveWorkspaceSnapshot(state: OfftakeState) {
+  if (typeof window === "undefined") return;
+  try {
+    const payload: PersistedWorkspace = {
+      prototypes: state.prototypes,
+      contracts: state.contracts,
+      selectedPresetId: state.selectedPresetId,
+      form: state.form,
+      lastDiagnosedForm: state.lastDiagnosedForm,
+      hasRunDiagnostic: state.hasRunDiagnostic,
+      activeChallenge: state.activeChallenge,
+      diagnostic: state.diagnostic,
+      matches: state.matches,
+      selectedMatchId: state.selectedMatchId,
+      fundingScheme: state.fundingScheme,
+    };
+    window.localStorage.setItem(WORKSPACE_STORAGE_KEY, JSON.stringify(payload));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
 
 function toChallengeInput(factory: FactoryChallenge): FactoryChallengeInput {
   return {
@@ -50,26 +101,30 @@ export function computeFundingBreakdown(
   projectedAnnualSavings: number,
   scheme: FundingScheme
 ) {
-  const monthlySavings = projectedAnnualSavings / 12.0;
+  const safeBudget = Number.isFinite(totalBudget) ? Math.max(0, totalBudget) : 0;
+  const safeAnnual = Number.isFinite(projectedAnnualSavings)
+    ? Math.max(0, projectedAnnualSavings)
+    : 0;
+  const monthlySavings = safeAnnual / 12.0;
   let grantOrLoanShare = 0;
-  let factoryCopay = totalBudget;
+  let factoryCopay = safeBudget;
   let schemeLabel = "100% Factory Direct";
 
   if (scheme === "LASRIC_50_50") {
-    grantOrLoanShare = totalBudget * 0.5;
-    factoryCopay = totalBudget * 0.5;
+    grantOrLoanShare = safeBudget * 0.5;
+    factoryCopay = safeBudget * 0.5;
     schemeLabel = "50% LASRIC Seed Grant";
   } else if (scheme === "SAIL_6PCT_MSME") {
-    grantOrLoanShare = totalBudget * 0.7;
-    factoryCopay = totalBudget * 0.3;
+    grantOrLoanShare = safeBudget * 0.7;
+    factoryCopay = safeBudget * 0.3;
     schemeLabel = "70% SAIL 6% MSME Loan";
   }
 
   const netPaybackMonths =
-    monthlySavings > 0 ? factoryCopay / monthlySavings : 99.0;
+    monthlySavings > 0 ? Math.min(99.0, factoryCopay / monthlySavings) : 99.0;
 
   return {
-    totalBudget,
+    totalBudget: safeBudget,
     grantOrLoanShare,
     factoryCopay,
     netPaybackMonths,
@@ -171,19 +226,61 @@ export const useOfftakeStore = create<OfftakeState>((set, get) => ({
 
   hydrateAuth: () => {
     if (typeof window === "undefined") return;
+    let nextAuthUser: AuthUser | null = null;
     try {
       const raw = window.localStorage.getItem(AUTH_STORAGE_KEY);
       if (raw) {
         const parsed = JSON.parse(raw) as AuthUser;
         if (parsed && parsed.email) {
-          set({ authUser: parsed, authReady: true });
-          return;
+          nextAuthUser = parsed;
         }
       }
     } catch {
       // Ignore malformed storage
     }
-    set({ authUser: null, authReady: true });
+
+    let workspacePatch: Partial<OfftakeState> = {};
+    try {
+      const rawWs = window.localStorage.getItem(WORKSPACE_STORAGE_KEY);
+      if (rawWs) {
+        const parsedWs = JSON.parse(rawWs) as PersistedWorkspace;
+        if (parsedWs && typeof parsedWs === "object") {
+          workspacePatch = {
+            ...(Array.isArray(parsedWs.prototypes) && parsedWs.prototypes.length > 0
+              ? { prototypes: parsedWs.prototypes }
+              : {}),
+            ...(Array.isArray(parsedWs.contracts)
+              ? { contracts: parsedWs.contracts }
+              : {}),
+            ...(parsedWs.selectedPresetId
+              ? { selectedPresetId: parsedWs.selectedPresetId }
+              : {}),
+            ...(parsedWs.form ? { form: parsedWs.form } : {}),
+            ...(parsedWs.lastDiagnosedForm !== undefined
+              ? { lastDiagnosedForm: parsedWs.lastDiagnosedForm }
+              : {}),
+            ...(typeof parsedWs.hasRunDiagnostic === "boolean"
+              ? { hasRunDiagnostic: parsedWs.hasRunDiagnostic }
+              : {}),
+            ...(parsedWs.activeChallenge
+              ? { activeChallenge: parsedWs.activeChallenge }
+              : {}),
+            ...(parsedWs.diagnostic ? { diagnostic: parsedWs.diagnostic } : {}),
+            ...(Array.isArray(parsedWs.matches) ? { matches: parsedWs.matches } : {}),
+            ...(parsedWs.selectedMatchId !== undefined
+              ? { selectedMatchId: parsedWs.selectedMatchId }
+              : {}),
+            ...(parsedWs.fundingScheme
+              ? { fundingScheme: parsedWs.fundingScheme }
+              : {}),
+          };
+        }
+      }
+    } catch {
+      // Ignore malformed workspace storage
+    }
+
+    set({ ...workspacePatch, authUser: nextAuthUser, authReady: true });
   },
 
   signIn: (email: string, password: string) => {
@@ -231,12 +328,23 @@ export const useOfftakeStore = create<OfftakeState>((set, get) => ({
       const nextForm = get().hasRunDiagnostic
         ? get().form
         : toChallengeInput(firstFactory);
+      const existingLiveProtos = get().prototypes.filter(
+        (p) => p.data_source === "LIVE_INTAKE"
+      );
+      const mergedPrototypes = [
+        ...existingLiveProtos,
+        ...presets.prototypes
+          .filter((p) => !existingLiveProtos.some((lp) => lp.id === p.id))
+          .map(withFallbackVisual),
+      ];
       set({
         engineMode: "FASTAPI_LIVE",
         factories: presets.factories,
-        prototypes: presets.prototypes,
+        prototypes: mergedPrototypes,
         benchmarks: presets.benchmarks,
-        selectedPresetId: firstFactory.id,
+        selectedPresetId: get().hasRunDiagnostic
+          ? get().selectedPresetId
+          : firstFactory.id,
         form: nextForm,
         isInitialized: true,
         isLoading: false,
@@ -317,6 +425,10 @@ export const useOfftakeStore = create<OfftakeState>((set, get) => ({
     set({ isLoading: true, errorMessage: null });
     try {
       const result = await diagnoseViaApi(form);
+      const enrichedMatches = result.matches.map((m) => ({
+        ...m,
+        prototype: withFallbackVisual(m.prototype),
+      }));
       set({
         engineMode: result.diagnostic.engine_mode,
         hasRunDiagnostic: true,
@@ -324,10 +436,11 @@ export const useOfftakeStore = create<OfftakeState>((set, get) => ({
         dirtyFields: [],
         activeChallenge: result.challenge,
         diagnostic: result.diagnostic,
-        matches: result.matches,
-        selectedMatchId: result.matches[0]?.prototype.id ?? null,
+        matches: enrichedMatches,
+        selectedMatchId: enrichedMatches[0]?.prototype.id ?? null,
         isLoading: false,
       });
+      saveWorkspaceSnapshot(get());
       return true;
     } catch {
       const localResult = runLocalAnalyze(form, prototypes, benchmarks);
@@ -342,6 +455,7 @@ export const useOfftakeStore = create<OfftakeState>((set, get) => ({
         selectedMatchId: localResult.matches[0]?.prototype.id ?? null,
         isLoading: false,
       });
+      saveWorkspaceSnapshot(get());
       return true;
     }
   },
@@ -352,7 +466,11 @@ export const useOfftakeStore = create<OfftakeState>((set, get) => ({
     let nextMode: EngineMode = get().engineMode;
 
     try {
-      created = await onboardPrototypeViaApi(input);
+      const apiCreated = await onboardPrototypeViaApi(input);
+      created = withFallbackVisual({
+        ...apiCreated,
+        image_url: apiCreated.image_url || input.image_url,
+      });
       nextMode = "FASTAPI_LIVE";
     } catch {
       created = createLocalPrototype(input);
@@ -367,7 +485,22 @@ export const useOfftakeStore = create<OfftakeState>((set, get) => ({
     });
 
     if (get().hasRunDiagnostic) {
-      await get().runDiagnostic();
+      if (nextMode === "LOCAL_OFFLINE") {
+        const localResult = runLocalAnalyze(
+          get().form,
+          updatedPrototypes,
+          get().benchmarks
+        );
+        set({
+          activeChallenge: localResult.challenge,
+          diagnostic: localResult.diagnostic,
+          matches: localResult.matches,
+          selectedMatchId: localResult.matches[0]?.prototype.id ?? null,
+          isLoading: false,
+        });
+      } else {
+        await get().runDiagnostic();
+      }
       if (created.is_commercial_ready) {
         const inMatches = get().matches.some((m) => m.prototype.id === created.id);
         if (inMatches) {
@@ -377,15 +510,18 @@ export const useOfftakeStore = create<OfftakeState>((set, get) => ({
     } else {
       set({ isLoading: false });
     }
+    saveWorkspaceSnapshot(get());
     return created;
   },
 
   selectMatch: (prototypeId: string) => {
     set({ selectedMatchId: prototypeId });
+    saveWorkspaceSnapshot(get());
   },
 
   setFundingScheme: (scheme: FundingScheme) => {
     set({ fundingScheme: scheme });
+    saveWorkspaceSnapshot(get());
   },
 
   saveDraftContract: () => {
@@ -440,6 +576,7 @@ export const useOfftakeStore = create<OfftakeState>((set, get) => ({
     };
 
     set({ contracts: [record, ...contracts] });
+    saveWorkspaceSnapshot(get());
     return record;
   },
 
@@ -457,6 +594,7 @@ export const useOfftakeStore = create<OfftakeState>((set, get) => ({
           : c
       ),
     }));
+    saveWorkspaceSnapshot(get());
   },
 
   setIntakeModalOpen: (open: boolean) => {
